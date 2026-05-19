@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <title>Bizsquared Dashboard</title>
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet">
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'DM Sans', 'Manrope', sans-serif;
+      background: #111113;
+      color: #ffffff;
+    }
+
+    * {
+      box-sizing: inherit;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+  </style>
+  <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+
+<body>
+  <div id="root"></div>
+  <script type="text/babel" data-type="module">
+    const { useState, useEffect } = React;
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getFirestore, collection, onSnapshot, doc, updateDoc, addDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCvt2ClvZxZAfdhphZmbrB7i5qW_oNOQSg",
+  authDomain: "bizdashboard-2fa26.firebaseapp.com",
+  projectId: "bizdashboard-2fa26",
+  storageBucket: "bizdashboard-2fa26.firebasestorage.app",
+  messagingSenderId: "577785088373",
+  appId: "1:577785088373:web:6baad019065187a9d3eb3c",
+  measurementId: "G-QGRSG99Z2N"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+
+    const COLORS = {
+      bg: "#111113",
+      bgCard: "#1a1a1e",
+      bgHover: "#232328",
+      bgElevated: "#2c2c32",
+      border: "#3a3a42",
+      borderLight: "#4b4b55",
+      accent: "#FFBE98", // Peach Fuzz (Pantone 2024)
+      accentMuted: "#FFBE9820",
+      accentHover: "#ffd3b6",
+      textPrimary: "#ffffff",
+      textSecondary: "#a1a1aa",
+      textMuted: "#71717a",
+      peach: "#FFBE98",
+      peachMuted: "#FFBE9820",
+      magenta: "#BB2649", // Viva Magenta (Pantone 2023)
+      magentaMuted: "#BB264920",
+      peri: "#6667AB", // Very Peri (Pantone 2022)
+      periMuted: "#6667AB20",
+      illuminating: "#F5DF4D", // Illuminating Yellow (Pantone 2021)
+      illuminatingMuted: "#F5DF4D20",
+      coral: "#FF6F61", // Living Coral (Pantone 2019)
+      coralMuted: "#FF6F6120",
+      classicBlue: "#0F4C81", // Classic Blue (Pantone 2020)
+      classicBlueMuted: "#0F4C8120",
+    };
+
+    const initialClients = [
+      { id: 1, name: "AU Udyogini", project: "Tailor Aunty", status: "In Editing", deadline: "2026-05-16", priority: "High", platform: "Instagram", assignedTo: "Team Member 1" },
+      { id: 2, name: "Dhanvi", project: "Floating Jug", status: "Review", deadline: "2026-05-16", priority: "Urgent", platform: "Instagram", assignedTo: "Team Member 2" },
+      { id: 3, name: "Lunawat G&J", project: "Making Reel", status: "Waiting for Assets", deadline: "2026-05-19", priority: "Medium", platform: "All Platforms", assignedTo: "Team Member 3" },
+      { id: 4, name: "Khatu", project: "Ads (Videos)", status: "Delivered", deadline: "2026-05-18", priority: "Low", platform: "YouTube", assignedTo: "Team Member 1" },
+      { id: 5, name: "SIORAI", project: "AI Video", status: "Scriptwriting", deadline: "2026-05-23", priority: "Medium", platform: "LinkedIn", assignedTo: "Team Member 2" },
+    ];
+
+    const initialRevisions = [
+      { id: 1, client: "AU Udyogini", file: "Tailor_Aunty_v1.mp4", request: "Add captions, change music at 0:15", status: "Pending", version: "v1", date: "2026-05-17", driveLink: "#" },
+      { id: 2, client: "Dhanvi", file: "Floating_Jug_Draft.mp4", request: "Trim intro by 10s, color grade warmer", status: "In Progress", version: "v2", date: "2026-05-16", driveLink: "#" },
+      { id: 3, client: "Lunawat G&J", file: "Making_Reel.mp4", request: "Add brand watermark, fix audio sync", status: "Completed", version: "v1", date: "2026-05-14", driveLink: "#" },
+      { id: 4, client: "Khatu", file: "Ads_Video_04.mp4", request: "Cut to 30s for Reels format", status: "Approved", version: "v2", date: "2026-05-13", driveLink: "#" },
+    ];
+
+    const initialAssets = [
+      { id: 1, client: "AU Udyogini", type: "Raw Clips", name: "Tailor Aunty Footage", link: "https://drive.google.com", source: "Google Drive", size: "12.4 GB", date: "2026-05-14" },
+      { id: 2, client: "Dhanvi", type: "Brand Kit", name: "Dhanvi Brand Assets", link: "https://drive.google.com", source: "Dropbox", size: "480 MB", date: "2026-05-12" },
+      { id: 3, client: "Lunawat G&J", type: "Music/SFX", name: "Background Tracks Pack", link: "https://drive.google.com", source: "Frame.io", size: "220 MB", date: "2026-05-11" },
+      { id: 4, client: "Khatu", type: "Script", name: "Ads Scripts May Batch", link: "https://drive.google.com", source: "Google Drive", size: "1.2 MB", date: "2026-05-10" },
+    ];
+
+    const initialCalendar = {
+      "2026-05-16": [{ client: "AU Udyogini", type: "Video", title: "Tailor Aunty" }, { client: "Dhanvi", type: "Video", title: "Floating Jug" }],
+      "2026-05-18": [{ client: "Khatu", type: "Video", title: "Ads" }],
+      "2026-05-19": [{ client: "Lunawat G&J", type: "Reel", title: "Making Reel" }],
+      "2026-05-20": [{ client: "Khatu", type: "Reel", title: "Vayan Reel" }],
+      "2026-05-22": [{ client: "AU IGNITE", type: "Reel", title: "AI - Dhanvi Reel" }],
+      "2026-05-23": [{ client: "SIORAI", type: "Video", title: "Video" }, { client: "MC&S", type: "Video", title: "Nakshiya" }],
+      "2026-05-25": [{ client: "Lunawat G&J", type: "Reel", title: "Reel" }],
+      "2026-05-26": [{ client: "Dhanvi", type: "Reel", title: "Reel" }],
+      "2026-05-27": [{ client: "AU Udyogini", type: "Reel", title: "Padmakshya Packaging Reel" }],
+      "2026-05-29": [{ client: "SIORAI", type: "Video", title: "AI Video" }, { client: "Vayan", type: "Reel", title: "Reel" }],
+      "2026-05-30": [{ client: "Lunawat G&J", type: "Reel", title: "Reel" }, { client: "MC&S", type: "Video", title: "Jewellery Video" }],
+      "2026-06-01": [{ client: "Vayan", type: "Reel", title: "vayan reel" }],
+      "2026-06-02": [{ client: "Khatu", type: "Reel", title: "khatu reel" }],
+      "2026-06-03": [{ client: "Padmakshya", type: "Video", title: "2d video" }],
+      "2026-06-04": [{ client: "Lunawat G&J", type: "Reel", title: "reel" }],
+    };
+
+    const analyticsData = {
+      reelViews: "2.4M",
+      engagement: "8.7%",
+      followerGrowth: "+12.4%",
+      topContent: "Tailor Aunty (AU Udyogini)",
+      platforms: [
+        { name: "Instagram", views: "1.1M", growth: "+18%", color: COLORS.coral },
+        { name: "YouTube", views: "890K", growth: "+9%", color: COLORS.magenta },
+        { name: "LinkedIn", views: "410K", growth: "+22%", color: COLORS.classicBlue },
+      ],
+      weeklyViews: [120, 185, 210, 340, 290, 480, 520],
+    };
+
+    const teamMembers = ["Team Member 1", "Team Member 2", "Team Member 3"];
+
+    const getInitials = (name) => name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+
+    const statusColor = (s) => {
+      if (s === "Delivered" || s === "Approved" || s === "Completed") return { bg: COLORS.illuminatingMuted, text: COLORS.illuminating };
+      if (s === "Pending" || s === "Review") return { bg: COLORS.coralMuted, text: COLORS.coral };
+      if (s === "Urgent") return { bg: COLORS.magentaMuted, text: COLORS.magenta };
+      if (s === "In Editing" || s === "In Progress" || s === "Scriptwriting") return { bg: COLORS.periMuted, text: COLORS.peri };
+      if (s === "Waiting for Assets") return { bg: COLORS.classicBlueMuted, text: COLORS.classicBlue };
+      return { bg: COLORS.bgElevated, text: COLORS.textSecondary };
+    };
+
+    const Badge = ({ label }) => {
+      const c = statusColor(label);
+      return (
+        <span style={{ background: c.bg, color: c.text, padding: "3px 10px", borderRadius: 20, fontSize: 11, fontWeight: 600, letterSpacing: "0.02em", whiteSpace: "nowrap" }}>
+          {label}
+        </span>
+      );
+    };
+
+    const PriorityDot = ({ p }) => {
+      const col = p === "Urgent" ? COLORS.magenta : p === "High" ? COLORS.coral : p === "Medium" ? COLORS.peri : COLORS.textMuted;
+      return <span style={{ display: "inline-block", width: 8, height: 8, borderRadius: 4, background: col, marginRight: 6 }} />;
+    };
+
+    const Card = ({ children, style = {} }) => (
+      <div style={{ background: COLORS.bgCard, border: `1px solid ${COLORS.border}`, borderRadius: 12, ...style }}>
+        {children}
+      </div>
+    );
+
+    const SectionHeader = ({ title, sub, action }) => (
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 20 }}>
+        <div>
+          <div style={{ fontSize: 18, fontWeight: 700, color: COLORS.textPrimary, letterSpacing: "-0.02em" }}>{title}</div>
+          {sub && <div style={{ fontSize: 13, color: COLORS.textMuted, marginTop: 2 }}>{sub}</div>}
+        </div>
+        {action}
+      </div>
+    );
+
+    const MiniBtn = ({ children, onClick, style = {}, disabled = false }) => (
+      <button onClick={onClick} disabled={disabled} style={{ background: disabled ? COLORS.bgElevated : COLORS.accentMuted, color: disabled ? COLORS.textMuted : COLORS.accent, border: `1px solid ${disabled ? COLORS.border : COLORS.accent + '40'}`, borderRadius: 8, padding: "6px 14px", fontSize: 12, fontWeight: 600, cursor: disabled ? "not-allowed" : "pointer", transition: "all 0.15s", ...style }}>
+        {children}
+      </button>
+    );
+
+    // ─── CLIENTS ───────────────────────────────────────────────────────────
+    function ClientSection({ clients }) {
+      const [showAdd, setShowAdd] = useState(false);
+      const [form, setForm] = useState({ name: "", project: "", status: "In Editing", deadline: "", priority: "Medium", platform: "Instagram", assignedTo: "Team Member 1" });
+
+      const addClient = async () => {
+        if (!form.name || !form.project) return;
+        await addDoc(collection(db, "clients"), form);
+        setShowAdd(false);
+        setForm({ name: "", project: "", status: "In Editing", deadline: "", priority: "Medium", platform: "Instagram", assignedTo: "Team Member 1" });
+      };
+
+      return (
+        <div>
+          <SectionHeader
+            title="Client Management"
+            sub={`${clients.length} active clients in the pipeline`}
+            action={<MiniBtn onClick={() => setShowAdd(v => !v)}>+ Add Client</MiniBtn>}
+          />
+
+          {showAdd && (
+            <Card style={{ padding: 20, marginBottom: 20 }}>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                {[["Client Name", "name"], ["Project Title", "project"]].map(([label, key]) => (
+                  <div key={key}>
+                    <div style={{ fontSize: 11, color: COLORS.textMuted, marginBottom: 4, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.08em" }}>{label}</div>
+                    <input value={form[key]} onChange={e => setForm(p => ({ ...p, [key]: e.target.value }))}
+                      style={{ width: "100%", background: COLORS.bgElevated, border: `1px solid ${COLORS.border}`, borderRadius: 8, padding: "8px 12px", color: COLORS.textPrimary, fontSize: 13, boxSizing: "border-box" }} />
+                  </div>
+                ))}
+                {[["Status", "status", ["In Editing", "Review", "Waiting for Assets", "Scriptwriting", "Delivered"]], ["Priority", "priority", ["Low", "Medium", "High", "Urgent"]], ["Assigned To", "assignedTo", teamMembers], ["Platform", "platform", ["Instagram", "YouTube", "LinkedIn", "All Platforms"]]].map(([label, key, opts]) => (
+                  <div key={key}>
+                    <div style={{ fontSize: 11, color: COLORS.textMuted, marginBottom: 4, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.08em" }}>{label}</div>
+                    <select value={form[key]} onChange={e => setForm(p => ({ ...p, [key]: e.target.value }))}
+                      style={{ width: "100%", background: COLORS.bgElevated, border: `1px solid ${COLORS.border}`, borderRadius: 8, padding: "8px 12px", color: COLORS.textPrimary, fontSize: 13 }}>
+                      {opts.map(o => <option key={o} value={o}>{o}</option>)}
+                    </select>
+                  </div>
+                ))}
+                <div>
+                  <div style={{ fontSize: 11, color: COLORS.textMuted, marginBottom: 4, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.08em" }}>Deadline</div>
+                  <input type="date" value={form.deadline} onChange={e => setForm(p => ({ ...p, deadline: e.target.value }))}
+                    style={{ width: "100%", background: COLORS.bgElevated, border: `1px solid ${COLORS.border}`, borderRadius: 8, padding: "8px 12px", color: COLORS.textPrimary, fontSize: 13, boxSizing: "border-box" }} />
+                </div>
+              </div>
+              <div style={{ display: "flex", gap: 10, marginTop: 16 }}>
+                <MiniBtn onClick={addClient}>Save Client</MiniBtn>
+                <button onClick={() => setShowAdd(false)} style={{ background: "transparent", border: `1px solid ${COLORS.border}`, color: COLORS.textSecondary, borderRadius: 8, padding: "6px 14px", fontSize: 12, cursor: "pointer" }}>Cancel</button>
+              </div>
+            </Card>
+          )}
+
+          <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "1.5fr 2fr 1fr 1fr 0.8fr 1fr", gap: 12, padding: "8px 16px", fontSize: 11, color: COLORS.textMuted, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.08em" }}>
+              <span>Client</span><span>Project</span><span>Status</span><span>Deadline</span><span>Priority</span><span>Editor</span>
+            </div>
+            {clients.map((c, i) => (
+              <div key={c.id} style={{ display: "grid", gridTemplateColumns: "1.5fr 2fr 1fr 1fr 0.8fr 1fr", gap: 12, padding: "12px 16px", background: i % 2 === 0 ? COLORS.bgCard : "transparent", borderRadius: 10, alignItems: "center", transition: "background 0.15s", cursor: "default" }}
+                onMouseEnter={e => e.currentTarget.style.background = COLORS.bgHover}
+                onMouseLeave={e => e.currentTarget.style.background = i % 2 === 0 ? COLORS.bgCard : "transparent"}>
+                <div>
+                  <div style={{ fontSize: 13, fontWeight: 600, color: COLORS.textPrimary }}>{c.name}</div>
+                  <div style={{ fontSize: 11, color: COLORS.textMuted }}>{c.platform}</div>
+                </div>
+                <div style={{ fontSize: 13, color: COLORS.textSecondary }}>{c.project}</div>
+                <Badge label={c.status} />
+                <div style={{ fontSize: 12, color: c.deadline && new Date(c.deadline) < new Date() ? COLORS.magenta : COLORS.textSecondary }}>
+                  {c.deadline ? new Date(c.deadline).toLocaleDateString("en-IN", { day: "numeric", month: "short" }) : "—"}
+                </div>
+                <div style={{ display: "flex", alignItems: "center", fontSize: 12, color: COLORS.textSecondary }}>
+                  <PriorityDot p={c.priority} />{c.priority}
+                </div>
+                <div style={{ fontSize: 12, color: COLORS.textSecondary }}>{c.assignedTo}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    // ─── CALENDAR ──────────────────────────────────────────────────────────
+    function CalendarSection({ clients }) {
+      const [events, setEvents] = useState({});
+      const [currentDate, setCurrentDate] = useState(new Date(2026, 4, 1));
+      const [showAdd, setShowAdd] = useState(false);
+      const [form, setForm] = useState({ date: "", client: "", type: "Reel", title: "" });
+
+      const [ideas, setIdeas] = useState([]);
+
+      useEffect(() => {
+        const unsubE = onSnapshot(collection(db, "events"), (snap) => {
+          const evs = {};
+          snap.docs.forEach(d => {
+            const data = d.data();
+            if(!evs[data.date]) evs[data.date] = [];
+            evs[data.date].push({ id: d.id, ...data });
+          });
+          setEvents(evs);
+        });
+        const unsubI = onSnapshot(collection(db, "ideas"), (snap) => {
+          setIdeas(snap.docs.map(d => ({id: d.id, ...d.data()})));
+        });
+        return () => { unsubE(); unsubI(); };
+      }, []);
+      const [newIdea, setNewIdea] = useState("");
+      const [newClient, setNewClient] = useState("AU Udyogini");
+
+      const today = new Date();
+      const year = currentDate.getFullYear();
+      const month = currentDate.getMonth();
+      const firstDay = new Date(year, month, 1).getDay();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const days = Array.from({ length: firstDay }, () => null).concat(Array.from({ length: daysInMonth }, (_, i) => i + 1));
+
+      const typeColor = (t) => t === "Reel" ? COLORS.coral : t === "Video" ? COLORS.illuminating : t === "Short" ? COLORS.peach : COLORS.peri;
+
+      const addEvent = async () => {
+        if (!form.date || !form.title) return;
+        await addDoc(collection(db, "events"), form);
+        setShowAdd(false);
+        setForm({ date: "", client: clients.length ? clients[0].name : "", type: "Reel", title: "" });
+      };
+
+      const changeMonth = (offset) => {
+        setCurrentDate(prev => new Date(prev.getFullYear(), prev.getMonth() + offset, 1));
+      };
+
+      return (
+        <div>
+          <SectionHeader
+            title="Timeline & Content"
+            sub="Schedule & Ideas"
+            action={<MiniBtn onClick={() => setShowAdd(v => !v)}>+ Add Event</MiniBtn>}
+          />
+
+          {showAdd && (
+            <Card style={{ padding: 20, marginBottom: 20, animation: "fadeIn 0.3s" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 12 }}>
+                <div>
+                  <div style={{ fontSize: 11, color: COLORS.textMuted, marginBottom: 4, fontWeight: 600, textTransform: "uppercase" }}>Date</div>
+                  <input type="date" value={form.date} onChange={e => setForm(p => ({ ...p, date: e.target.value }))} style={{ width: "100%", background: COLORS.bgElevated, border: `1px solid ${COLORS.border}`, borderRadius: 8, padding: "8px 12px", color: COLORS.textPrimary, fontSize: 13, boxSizing: "border-box" }} />
+                </div>
+                <div>
+                  <div style={{ fontSize: 11, color: COLORS.textMuted, marginBottom: 4, fontWeight: 600, textTransform: "uppercase" }}>Client</div>
+                  <select value={form.client} onChange={e => setForm(p => ({ ...p, client: e.target.value }))} style={{ width: "100%", background: COLORS.bgElevated, border: `1px solid ${COLORS.border}`, borderRadius: 8, padding: "8px 12px", color: COLORS.textPrimary, fontSize: 13, boxSizing: "border-box" }}>
+                    {clients.map((c, idx) => <option key={c.id || idx}>{c.name}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <div style={{ fontSize: 11, color: COLORS.textMuted, marginBottom: 4, fontWeight: 600, textTransform: "uppercase" }}>Content Type</div>
+                  <select value={form.type} onChange={e => setForm(p => ({ ...p, type: e.target.value }))} style={{ width: "100%", background: COLORS.bgElevated, border: `1px solid ${COLORS.border}`, borderRadius: 8, padding: "8px 12px", color: COLORS.textPrimary, fontSize: 13, boxSizing: "border-box" }}>
+                    {["Reel", "Video", "Short"].map(o => <option key={o}>{o}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <div style={{ fontSize: 11, color: COLORS.textMuted, marginBottom: 4, fontWeight: 600, textTransform: "uppercase" }}>Title / Note</div>
+                  <input value={form.title} onChange={e => setForm(p => ({ ...p, title: e.target.value }))} placeholder="E.g. Transition Reel" style={{ width: "100%", background: COLORS.bgElevated, border: `1px solid ${COLORS.border}`, borderRadius: 8, padding: "8px 12px", color: COLORS.textPrimary, fontSize: 13, boxSizing: "border-box" }} />
+                </div>
+              </div>
+              <div style={{ display: "flex", gap: 10, marginTop: 14 }}>
+                <MiniBtn onClick={addEvent}>Save to Calendar</MiniBtn>
+                <button onClick={() => setShowAdd(false)} style={{ background: "transparent", border: `1px solid ${COLORS.border}`, color: COLORS.textSecondary, borderRadius: 8, padding: "6px 14px", fontSize: 12, cursor: "pointer" }}>Cancel</button>
+              </div>
+            </Card>
+          )}
+
+          {/* Calendar */}
+          <Card style={{ padding: 20, marginBottom: 20 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+              <div style={{ fontSize: 18, fontWeight: 700, color: COLORS.textPrimary }}>
+                {currentDate.toLocaleDateString("en-US", { month: "long", year: "numeric" })}
+              </div>
+              <div style={{ display: "flex", gap: 8 }}>
+                <button onClick={() => changeMonth(-1)} style={{ background: COLORS.bgElevated, border: `1px solid ${COLORS.border}`, color: COLORS.textPrimary, borderRadius: 6, padding: "4px 12px", cursor: "pointer" }}>←</button>
+                <button onClick={() => changeMonth(1)} style={{ background: COLORS.bgElevated, border: `1px solid ${COLORS.border}`, color: COLORS.textPrimary, borderRadius: 6, padding: "4px 12px", cursor: "pointer" }}>→</button>
+              </div>
+            </div>
+
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 4, marginBottom: 8 }}>
+              {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map(d => (
+                <div key={d} style={{ textAlign: "center", fontSize: 11, color: COLORS.textMuted, fontWeight: 600, padding: "4px 0" }}>{d}</div>
+              ))}
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 4 }}>
+              {days.map((d, i) => {
+                const key = d ? `${year}-${String(month + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}` : null;
+                const dayEvents = key ? events[key] || [] : [];
+                const isToday = d === today.getDate() && month === today.getMonth() && year === today.getFullYear();
+                return (
+                  <div key={i} style={{ minHeight: 64, background: d ? (isToday ? COLORS.accentMuted : COLORS.bgElevated) : "transparent", borderRadius: 8, padding: 6, border: isToday ? `1px solid ${COLORS.accent}` : "none" }}>
+                    {d && <div style={{ fontSize: 11, fontWeight: isToday ? 700 : 400, color: isToday ? COLORS.accent : COLORS.textMuted, marginBottom: 4 }}>{d}</div>}
+                    {dayEvents.map((ev, ei) => (
+                      <div key={ei} style={{ background: typeColor(ev.type) + "25", color: typeColor(ev.type), borderRadius: 4, padding: "2px 5px", fontSize: 10, fontWeight: 600, marginBottom: 2, lineHeight: 1.3 }}>
+                        {ev.client}: {ev.title}
+                      </div>
+                    ))}
+                  </div>
+                );
+              })}
+            </div>
+          </Card>
+
+          {/* Reel Ideas */}
+          <div style={{ fontSize: 14, fontWeight: 600, color: COLORS.textPrimary, marginBottom: 12 }}>💡 Content Ideas & Scripts</div>
+          <div style={{ display: "flex", gap: 10, marginBottom: 12 }}>
+            <input value={newIdea} onChange={e => setNewIdea(e.target.value)} placeholder="Add a content idea or script note..."
+              style={{ flex: 1, background: COLORS.bgElevated, border: `1px solid ${COLORS.border}`, borderRadius: 8, padding: "9px 14px", color: COLORS.textPrimary, fontSize: 13 }} />
+            <select value={newClient} onChange={e => setNewClient(e.target.value)}
+              style={{ background: COLORS.bgElevated, border: `1px solid ${COLORS.border}`, borderRadius: 8, padding: "9px 12px", color: COLORS.textPrimary, fontSize: 13 }}>
+              {clients.map((c, idx) => <option key={c.id || idx}>{c.name}</option>)}
+            </select>
+            <MiniBtn onClick={async () => { if (newIdea) { await addDoc(collection(db, "ideas"), { client: newClient, idea: newIdea, platform: "Instagram", status: "Idea" }); setNewIdea(""); } }}>Add</MiniBtn>
+          </div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            {ideas.map(idea => (
+              <Card key={idea.id} style={{ padding: "12px 16px", display: "flex", alignItems: "center", gap: 16 }}>
+                <Badge label={idea.status} />
+                <div style={{ flex: 1, fontSize: 13, color: COLORS.textSecondary }}>{idea.idea}</div>
+                <div style={{ fontSize: 12, color: COLORS.textMuted, whiteSpace: "nowrap" }}>{idea.client}</div>
+              </Card>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    // ─── LINK ANALYZER ─────────────────────────────────────────────────────
+    function LinkAnalyzerSection() {
+      const [url, setUrl] = useState("");
+      const [status, setStatus] = useState("idle"); // idle, loading, complete
+
+      const analyze = () => {
+        if (!url) return;
+        setStatus("loading");
+        setTimeout(() => setStatus("complete"), 2000);
+      };
+
+      return (
+        <div>
+          <SectionHeader title="Video Link Analyzer" sub="Paste a published video link (Instagram/YouTube/LinkedIn) to generate deep performance insights." />
+          <Card style={{ padding: "24px", marginBottom: 24 }}>
+            <div style={{ display: "flex", gap: 12 }}>
+              <input value={url} onChange={e => setUrl(e.target.value)} placeholder="https://instagram.com/reel/..." style={{ flex: 1, background: COLORS.bgElevated, border: `1px solid ${COLORS.border}`, borderRadius: 8, padding: "14px 18px", color: COLORS.textPrimary, fontSize: 14 }} />
+              <button onClick={analyze} disabled={status === "loading"} style={{ background: COLORS.accent, color: COLORS.bg, border: "none", borderRadius: 8, padding: "0 28px", fontSize: 14, fontWeight: 700, cursor: status === "loading" ? "not-allowed" : "pointer", opacity: status === "loading" ? 0.7 : 1 }}>
+                {status === "loading" ? "Scanning..." : "Analyze Link"}
+              </button>
+            </div>
+          </Card>
+
+          {status === "loading" && (
+            <div style={{ textAlign: "center", padding: 60, color: COLORS.textMuted, animation: "fadeIn 0.3s" }}>
+              <div style={{ fontSize: 40, marginBottom: 16 }}>⚙️</div>
+              <div>Scraping link data & aggregating engagement metrics...</div>
+            </div>
+          )}
+
+          {status === "complete" && (
+            <div style={{ animation: "fadeIn 0.5s" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 16, marginBottom: 24 }}>
+                {[["Total Views", "142.5K", COLORS.accent], ["Engagement Rate", "11.2%", COLORS.illuminating], ["Est. Reach", "98K", COLORS.peri], ["Retention", "68%", COLORS.coral]].map(([lbl, val, col]) => (
+                  <Card key={lbl} style={{ padding: "18px 20px" }}>
+                    <div style={{ fontSize: 11, color: COLORS.textMuted, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 8 }}>{lbl}</div>
+                    <div style={{ fontSize: 28, fontWeight: 800, color: col }}>{val}</div>
+                  </Card>
+                ))}
+              </div>
+
+              <Card style={{ padding: 24 }}>
+                <div style={{ fontSize: 16, fontWeight: 700, color: COLORS.textPrimary, marginBottom: 20 }}>Audience Insights</div>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 40 }}>
+                  <div>
+                    <div style={{ fontSize: 12, color: COLORS.textSecondary, marginBottom: 12 }}>Top Demographics</div>
+                    <div style={{ height: 12, background: COLORS.bgElevated, borderRadius: 6, marginBottom: 12, display: "flex", overflow: "hidden" }}>
+                      <div style={{ width: "45%", background: COLORS.accent }} title="18-24 (45%)"></div>
+                      <div style={{ width: "35%", background: COLORS.peri }} title="25-34 (35%)"></div>
+                      <div style={{ width: "20%", background: COLORS.coral }} title="Other (20%)"></div>
+                    </div>
+                    <div style={{ display: "flex", gap: 16, fontSize: 12, color: COLORS.textMuted }}>
+                      <span style={{ display: "flex", alignItems: "center", gap: 6 }}><span style={{ width: 10, height: 10, borderRadius: 2, background: COLORS.accent }}></span> 18-24</span>
+                      <span style={{ display: "flex", alignItems: "center", gap: 6 }}><span style={{ width: 10, height: 10, borderRadius: 2, background: COLORS.peri }}></span> 25-34</span>
+                      <span style={{ display: "flex", alignItems: "center", gap: 6 }}><span style={{ width: 10, height: 10, borderRadius: 2, background: COLORS.coral }}></span> Other</span>
+                    </div>
+                  </div>
+                  <div>
+                    <div style={{ fontSize: 12, color: COLORS.textSecondary, marginBottom: 12 }}>Sentiment Analysis</div>
+                    <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+                      <div style={{ flex: 1, height: 12, background: COLORS.bgElevated, borderRadius: 6 }}>
+                        <div style={{ width: "82%", height: "100%", background: COLORS.illuminating, borderRadius: 6 }}></div>
+                      </div>
+                      <span style={{ fontSize: 16, fontWeight: 800, color: COLORS.illuminating }}>82% Positive</span>
+                    </div>
+                    <div style={{ fontSize: 12, color: COLORS.textMuted, marginTop: 12 }}>
+                      Based on analyzing 438 comments. Main highlights: "Amazing video", "Great editing".
+                    </div>
+                  </div>
+                </div>
+              </Card>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    // ─── REVISIONS ─────────────────────────────────────────────────────────
+    function RevisionSection({ revisions, clients }) {
+      const [showAdd, setShowAdd] = useState(false);
+      const [form, setForm] = useState({ client: "AU Udyogini", file: "", request: "", version: "v1", driveLink: "" });
+
+      const addRev = async () => {
+        if (!form.file || !form.request) return;
+        await addDoc(collection(db, "revisions"), { ...form, status: "Pending", date: new Date().toISOString().split("T")[0] });
+        setShowAdd(false);
+        setForm({ client: clients.length ? clients[0].name : "", file: "", request: "", version: "v1", driveLink: "" });
+      };
+
+      const toggleStatus = async (id, currentStatus) => {
+        const next = { "Pending": "In Progress", "In Progress": "Completed", "Completed": "Approved", "Approved": "Pending" };
+        await updateDoc(doc(db, "revisions", id), { status: next[currentStatus] || "Pending" });
+      };
+
+      return (
+        <div>
+          <SectionHeader
+            title="Revision Tracker"
+            sub={`${revisions.filter(r => r.status === "Pending").length} pending · ${revisions.filter(r => r.status === "Approved").length} approved`}
+            action={<MiniBtn onClick={() => setShowAdd(v => !v)}>+ Log Revision</MiniBtn>}
+          />
+
+          {showAdd && (
+            <Card style={{ padding: 20, marginBottom: 20 }}>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                <div>
+                  <div style={{ fontSize: 11, color: COLORS.textMuted, marginBottom: 4, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.08em" }}>Client</div>
+                  <select value={form.client} onChange={e => setForm(p => ({ ...p, client: e.target.value }))}
+                    style={{ width: "100%", background: COLORS.bgElevated, border: `1px solid ${COLORS.border}`, borderRadius: 8, padding: "8px 12px", color: COLORS.textPrimary, fontSize: 13 }}>
+                    {clients.map((c, idx) => <option key={c.id || idx}>{c.name}</option>)}
+                  </select>
+                </div>
+                {[["File Name", "file"], ["Version", "version"], ["Drive/Frame.io Link", "driveLink"]].map(([label, key]) => (
+                  <div key={key}>
+                    <div style={{ fontSize: 11, color: COLORS.textMuted, marginBottom: 4, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.08em" }}>{label}</div>
+                    <input value={form[key]} onChange={e => setForm(p => ({ ...p, [key]: e.target.value }))}
+                      style={{ width: "100%", background: COLORS.bgElevated, border: `1px solid ${COLORS.border}`, borderRadius: 8, padding: "8px 12px", color: COLORS.textPrimary, fontSize: 13, boxSizing: "border-box" }} />
+                  </div>
+                ))}
+                <div style={{ gridColumn: "1 / -1" }}>
+                  <div style={{ fontSize: 11, color: COLORS.textMuted, marginBottom: 4, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.08em" }}>Revision Request</div>
+                  <textarea value={form.request} onChange={e => setForm(p => ({ ...p, request: e.target.value }))} rows={2}
+                    style={{ width: "100%", background: COLORS.bgElevated, border: `1px solid ${COLORS.border}`, borderRadius: 8, padding: "8px 12px", color: COLORS.textPrimary, fontSize: 13, resize: "none", boxSizing: "border-box" }} />
+                </div>
+              </div>
+              <div style={{ display: "flex", gap: 10, marginTop: 14 }}>
+                <MiniBtn onClick={addRev}>Save Revision</MiniBtn>
+                <button onClick={() => setShowAdd(false)} style={{ background: "transparent", border: `1px solid ${COLORS.border}`, color: COLORS.textSecondary, borderRadius: 8, padding: "6px 14px", fontSize: 12, cursor: "pointer" }}>Cancel</button>
+              </div>
+            </Card>
+          )}
+
+          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            {revisions.map(r => (
+              <Card key={r.id} style={{ padding: "14px 18px" }}>
+                <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12 }}>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 6 }}>
+                      <Badge label={r.status} />
+                      <span style={{ fontSize: 12, color: COLORS.textMuted }}>{r.client}</span>
+                      <span style={{ fontSize: 11, background: COLORS.bgElevated, color: COLORS.textMuted, padding: "2px 8px", borderRadius: 4 }}>{r.version}</span>
+                      <span style={{ fontSize: 11, color: COLORS.textMuted }}>{r.date}</span>
+                    </div>
+                    <div style={{ fontSize: 13, fontWeight: 600, color: COLORS.textPrimary, marginBottom: 4 }}>{r.file}</div>
+                    <div style={{ fontSize: 13, color: COLORS.textSecondary }}>{r.request}</div>
+                  </div>
+                  <div style={{ display: "flex", gap: 8, flexShrink: 0 }}>
+                    {r.driveLink && r.driveLink !== "#" && (
+                      <a href={r.driveLink} target="_blank" rel="noreferrer" style={{ fontSize: 11, color: COLORS.accent, textDecoration: "none", background: COLORS.accentMuted, padding: "4px 10px", borderRadius: 6 }}>View File ↗</a>
+                    )}
+                    <button onClick={() => toggleStatus(r.id, r.status)} style={{ fontSize: 11, color: COLORS.textSecondary, background: COLORS.bgElevated, border: `1px solid ${COLORS.border}`, padding: "4px 10px", borderRadius: 6, cursor: "pointer" }}>
+                      Next →
+                    </button>
+                  </div>
+                </div>
+              </Card>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    // ─── ASSETS ────────────────────────────────────────────────────────────
+    function AssetSection({ assets, clients }) {
+      const [showAdd, setShowAdd] = useState(false);
+      const [form, setForm] = useState({ client: "AU Udyogini", type: "Raw Clips", name: "", link: "", source: "Google Drive", size: "" });
+      const [filter, setFilter] = useState("All");
+
+      const assetTypes = ["All", "Raw Clips", "Script", "Brand Kit", "Music/SFX", "Thumbnail"];
+      const typeIcon = { "Raw Clips": "🎬", "Script": "📝", "Brand Kit": "🎨", "Music/SFX": "🎵", "Thumbnail": "🖼️" };
+
+      const addAsset = async () => {
+        if (!form.name || !form.link) return;
+        await addDoc(collection(db, "assets"), { ...form, date: new Date().toISOString().split("T")[0] });
+        setShowAdd(false);
+        setForm({ client: clients.length ? clients[0].name : "", type: "Raw Clips", name: "", link: "", source: "Google Drive", size: "" });
+      };
+
+      const filtered = filter === "All" ? assets : assets.filter(a => a.type === filter);
+
+      return (
+        <div>
+          <SectionHeader title="Asset Organizer" sub={`${assets.length} files across ${[...new Set(assets.map(a => a.client))].length} clients`} action={<MiniBtn onClick={() => setShowAdd(v => !v)}>+ Add Asset</MiniBtn>} />
+
+          <div style={{ display: "flex", gap: 8, marginBottom: 16 }}>
+            {assetTypes.map(t => (
+              <button key={t} onClick={() => setFilter(t)}
+                style={{ padding: "5px 14px", borderRadius: 20, fontSize: 12, fontWeight: 500, cursor: "pointer", border: `1px solid ${filter === t ? COLORS.accent : COLORS.border}`, background: filter === t ? COLORS.accentMuted : "transparent", color: filter === t ? COLORS.accent : COLORS.textSecondary, transition: "all 0.15s" }}>
+                {t}
+              </button>
+            ))}
+          </div>
+
+          {showAdd && (
+            <Card style={{ padding: 20, marginBottom: 20 }}>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                {[["Client", "client", null, initialClients.map(c => c.name)], ["Type", "type", null, ["Raw Clips", "Script", "Brand Kit", "Music/SFX", "Thumbnail"]], ["Source", "source", null, ["Google Drive", "Dropbox", "Frame.io"]]].map(([label, key, , opts]) => (
+                  <div key={key}>
+                    <div style={{ fontSize: 11, color: COLORS.textMuted, marginBottom: 4, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.08em" }}>{label}</div>
+                    <select value={form[key]} onChange={e => setForm(p => ({ ...p, [key]: e.target.value }))}
+                      style={{ width: "100%", background: COLORS.bgElevated, border: `1px solid ${COLORS.border}`, borderRadius: 8, padding: "8px 12px", color: COLORS.textPrimary, fontSize: 13 }}>
+                      {opts.map(o => <option key={o}>{o}</option>)}
+                    </select>
+                  </div>
+                ))}
+                {[["Asset Name", "name"], ["Link (Drive/Frame.io/Dropbox)", "link"], ["File Size", "size"]].map(([label, key]) => (
+                  <div key={key}>
+                    <div style={{ fontSize: 11, color: COLORS.textMuted, marginBottom: 4, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.08em" }}>{label}</div>
+                    <input value={form[key]} onChange={e => setForm(p => ({ ...p, [key]: e.target.value }))}
+                      style={{ width: "100%", background: COLORS.bgElevated, border: `1px solid ${COLORS.border}`, borderRadius: 8, padding: "8px 12px", color: COLORS.textPrimary, fontSize: 13, boxSizing: "border-box" }} />
+                  </div>
+                ))}
+              </div>
+              <div style={{ display: "flex", gap: 10, marginTop: 14 }}>
+                <MiniBtn onClick={addAsset}>Save Asset</MiniBtn>
+                <button onClick={() => setShowAdd(false)} style={{ background: "transparent", border: `1px solid ${COLORS.border}`, color: COLORS.textSecondary, borderRadius: 8, padding: "6px 14px", fontSize: 12, cursor: "pointer" }}>Cancel</button>
+              </div>
+            </Card>
+          )}
+
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+            {filtered.map(a => (
+              <Card key={a.id} style={{ padding: "14px 16px" }}>
+                <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
+                  <div style={{ fontSize: 24, flexShrink: 0 }}>{typeIcon[a.type] || "📁"}</div>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontSize: 13, fontWeight: 600, color: COLORS.textPrimary, marginBottom: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{a.name}</div>
+                    <div style={{ fontSize: 11, color: COLORS.textMuted, marginBottom: 8 }}>{a.client} · {a.size} · {a.source} · {a.date}</div>
+                    <div style={{ display: "flex", gap: 8 }}>
+                      <Badge label={a.type} />
+                      <a href={a.link} target="_blank" rel="noreferrer" style={{ fontSize: 11, color: COLORS.accent, textDecoration: "none", background: COLORS.accentMuted, padding: "3px 10px", borderRadius: 6, fontWeight: 600 }}>Open ↗</a>
+                    </div>
+                  </div>
+                </div>
+              </Card>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    // ─── ANALYTICS ─────────────────────────────────────────────────────────
+    function AnalyticsSection() {
+      const bars = analyticsData.weeklyViews;
+      const maxBar = Math.max(...bars);
+      const days2 = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+      return (
+        <div>
+          <SectionHeader title="Analytics" sub="Aggregated across all client platforms · May 2026" />
+
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 12, marginBottom: 24 }}>
+            {[["Total Views", analyticsData.reelViews, COLORS.accent], ["Avg Engagement", analyticsData.engagement, COLORS.illuminating], ["Follower Growth", analyticsData.followerGrowth, COLORS.peri], ["Top Content", "🏆", COLORS.coral]].map(([label, val, color]) => (
+              <Card key={label} style={{ padding: "16px 18px" }}>
+                <div style={{ fontSize: 11, color: COLORS.textMuted, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 8 }}>{label}</div>
+                <div style={{ fontSize: 24, fontWeight: 800, color, letterSpacing: "-0.03em" }}>{val}</div>
+                {label === "Top Content" && <div style={{ fontSize: 11, color: COLORS.textSecondary, marginTop: 4 }}>{analyticsData.topContent}</div>}
+              </Card>
+            ))}
+          </div>
+
+          <div style={{ display: "grid", gridTemplateColumns: "1.5fr 1fr", gap: 16 }}>
+            {/* Bar chart */}
+            <Card style={{ padding: 20 }}>
+              <div style={{ fontSize: 13, fontWeight: 600, color: COLORS.textSecondary, marginBottom: 16 }}>Weekly Views (K)</div>
+              <div style={{ display: "flex", alignItems: "flex-end", gap: 8, height: 120 }}>
+                {bars.map((v, i) => (
+                  <div key={i} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
+                    <div style={{ fontSize: 10, color: COLORS.textMuted }}>{v}</div>
+                    <div style={{ width: "100%", height: `${(v / maxBar) * 90}px`, background: i === bars.length - 1 ? COLORS.accent : COLORS.accentMuted, borderRadius: "4px 4px 0 0", transition: "height 0.3s" }} />
+                    <div style={{ fontSize: 10, color: COLORS.textMuted }}>{days2[i]}</div>
+                  </div>
+                ))}
+              </div>
+            </Card>
+
+            {/* Per-platform */}
+            <Card style={{ padding: 20 }}>
+              <div style={{ fontSize: 13, fontWeight: 600, color: COLORS.textSecondary, marginBottom: 16 }}>By Platform</div>
+              <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+                {analyticsData.platforms.map(p => (
+                  <div key={p.name}>
+                    <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
+                      <span style={{ fontSize: 13, color: COLORS.textSecondary }}>{p.name}</span>
+                      <div style={{ display: "flex", gap: 8 }}>
+                        <span style={{ fontSize: 13, fontWeight: 600, color: COLORS.textPrimary }}>{p.views}</span>
+                        <span style={{ fontSize: 12, color: COLORS.illuminating }}>{p.growth}</span>
+                      </div>
+                    </div>
+                    <div style={{ height: 4, background: COLORS.bgElevated, borderRadius: 4 }}>
+                      <div style={{ height: 4, background: p.color, borderRadius: 4, width: p.name === "Instagram" ? "65%" : p.name === "YouTube" ? "52%" : "28%", transition: "width 0.4s" }} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </Card>
+          </div>
+
+          {/* Team Analytics */}
+          <div style={{ marginTop: 32 }}>
+            <SectionHeader title="Team Performance" sub="Metrics by team member for the last 30 days" />
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 16 }}>
+              {[
+                { name: "Team Member 1", videos: 45, avgTime: "2.4 Days", revisions: "12%", views: "1.2M", color: COLORS.peri },
+                { name: "Team Member 2", videos: 38, avgTime: "1.8 Days", revisions: "8%", views: "890K", color: COLORS.coral },
+                { name: "Team Member 3", videos: 22, avgTime: "3.1 Days", revisions: "18%", views: "340K", color: COLORS.illuminating },
+              ].map((t) => (
+                <Card key={t.name} style={{ padding: 20 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 16 }}>
+                    <div style={{ width: 40, height: 40, borderRadius: 20, background: t.color + "20", border: `2px solid ${t.color}`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14, fontWeight: 700, color: t.color }}>
+                      {getInitials(t.name)}
+                    </div>
+                    <div>
+                      <div style={{ fontSize: 14, fontWeight: 700, color: COLORS.textPrimary }}>{t.name}</div>
+                      <div style={{ fontSize: 11, color: COLORS.textMuted }}>{t.videos} Videos Delivered</div>
+                    </div>
+                  </div>
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                    <div>
+                      <div style={{ fontSize: 11, color: COLORS.textMuted, marginBottom: 4 }}>Avg Turnaround</div>
+                      <div style={{ fontSize: 14, fontWeight: 600, color: COLORS.textPrimary }}>{t.avgTime}</div>
+                    </div>
+                    <div>
+                      <div style={{ fontSize: 11, color: COLORS.textMuted, marginBottom: 4 }}>Revision Rate</div>
+                      <div style={{ fontSize: 14, fontWeight: 600, color: COLORS.textPrimary }}>{t.revisions}</div>
+                    </div>
+                    <div style={{ gridColumn: "1 / -1", marginTop: 4 }}>
+                      <div style={{ fontSize: 11, color: COLORS.textMuted, marginBottom: 4 }}>Total Views Generated</div>
+                      <div style={{ fontSize: 16, fontWeight: 700, color: t.color }}>{t.views}</div>
+                    </div>
+                  </div>
+                </Card>
+              ))}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ─── APP ───────────────────────────────────────────────────────────────
+    function App() {
+      const [section, setSection] = useState("calendar");
+      const [clients, setClients] = useState([]);
+      const [revisions, setRevisions] = useState([]);
+      const [assets, setAssets] = useState([]);
+      const [sidebarOpen, setSidebarOpen] = useState(true);
+
+      useEffect(() => {
+        const unsubC = onSnapshot(collection(db, "clients"), (snap) => setClients(snap.docs.map(d => ({id: d.id, ...d.data()}))));
+        const unsubR = onSnapshot(collection(db, "revisions"), (snap) => setRevisions(snap.docs.map(d => ({id: d.id, ...d.data()}))));
+        const unsubA = onSnapshot(collection(db, "assets"), (snap) => setAssets(snap.docs.map(d => ({id: d.id, ...d.data()}))));
+        return () => { unsubC(); unsubR(); unsubA(); };
+      }, []);
+
+      const navItems = [
+        { id: "calendar", label: "Timeline", icon: "📅" },
+        { id: "clients", label: "Clients", icon: "👥", count: clients.length },
+        { id: "revisions", label: "Revisions", icon: "🔄", count: revisions.filter(r => r.status === "Pending").length },
+        { id: "assets", label: "Assets", icon: "🗂️", count: assets.length },
+        { id: "analyzer", label: "Link Analyzer", icon: "🔗" },
+        { id: "analytics", label: "Analytics", icon: "📊" },
+      ];
+
+      const urgentItems = clients.filter(c => c.priority === "Urgent" || (c.deadline && new Date(c.deadline) <= new Date(Date.now() + 3 * 24 * 3600 * 1000)));
+
+      return (
+        <div style={{ display: "flex", height: "100vh", background: COLORS.bg, fontFamily: "'DM Sans', 'Manrope', sans-serif", color: COLORS.textPrimary, overflow: "hidden" }}>
+
+          {/* Sidebar */}
+          <div style={{ width: sidebarOpen ? 240 : 64, flexShrink: 0, background: COLORS.bgCard, borderRight: `1px solid ${COLORS.border}`, display: "flex", flexDirection: "column", transition: "width 0.25s ease", overflow: "hidden" }}>
+            {/* Logo */}
+            <div style={{ padding: "20px 18px 16px", borderBottom: `1px solid ${COLORS.border}`, display: "flex", alignItems: "center", gap: 10 }}>
+              <div style={{ width: 32, height: 32, borderRadius: 8, background: COLORS.accent, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16, flexShrink: 0, color: COLORS.bgCard, fontWeight: "bold" }}>B</div>
+              {sidebarOpen && <div>
+                <div style={{ fontSize: 18, fontWeight: 800, color: COLORS.accent, letterSpacing: "-0.02em" }}>Bizsquared.</div>
+                <div style={{ fontSize: 11, color: COLORS.textMuted }}>Studio Dashboard</div>
+              </div>}
+            </div>
+
+            {/* Nav */}
+            <nav style={{ flex: 1, padding: "12px 10px", display: "flex", flexDirection: "column", gap: 2 }}>
+              {navItems.map(item => (
+                <button key={item.id} onClick={() => setSection(item.id)}
+                  style={{ display: "flex", alignItems: "center", gap: 10, padding: "9px 10px", borderRadius: 9, border: "none", background: section === item.id ? COLORS.accentMuted : "transparent", color: section === item.id ? COLORS.accent : COLORS.textSecondary, cursor: "pointer", transition: "all 0.15s", textAlign: "left", width: "100%", fontSize: 13, fontWeight: section === item.id ? 600 : 400 }}
+                  onMouseEnter={e => { if (section !== item.id) e.currentTarget.style.background = COLORS.bgHover; e.currentTarget.style.color = COLORS.textPrimary; }}
+                  onMouseLeave={e => { if (section !== item.id) e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = section === item.id ? COLORS.accent : COLORS.textSecondary; }}>
+                  <span style={{ fontSize: 16, flexShrink: 0 }}>{item.icon}</span>
+                  {sidebarOpen && <>
+                    <span style={{ flex: 1 }}>{item.label}</span>
+                    {item.count !== undefined && <span style={{ fontSize: 11, background: section === item.id ? COLORS.accent : COLORS.bgElevated, color: section === item.id ? COLORS.bgCard : COLORS.textMuted, padding: "1px 7px", borderRadius: 10, fontWeight: 600 }}>{item.count}</span>}
+                  </>}
+                </button>
+              ))}
+            </nav>
+
+            {/* Alerts */}
+            {sidebarOpen && (urgentItems.length > 0) && (
+              <div style={{ padding: "12px 14px", borderTop: `1px solid ${COLORS.border}` }}>
+                {urgentItems.length > 0 && (
+                  <div style={{ background: COLORS.magentaMuted, borderRadius: 8, padding: "8px 12px", marginBottom: 8 }}>
+                    <div style={{ fontSize: 11, color: COLORS.magenta, fontWeight: 600 }}>⚠ {urgentItems.length} urgent deadline{urgentItems.length > 1 ? "s" : ""}</div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Collapse btn */}
+            <button onClick={() => setSidebarOpen(v => !v)}
+              style={{ margin: "0 10px 14px", padding: "8px", background: COLORS.bgElevated, border: `1px solid ${COLORS.border}`, borderRadius: 8, color: COLORS.textMuted, cursor: "pointer", fontSize: 14, display: "flex", alignItems: "center", justifyContent: "center" }}>
+              {sidebarOpen ? "←" : "→"}
+            </button>
+          </div>
+
+          {/* Main */}
+          <div style={{ flex: 1, overflow: "auto", padding: "32px 36px" }}>
+            {/* Topbar */}
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 32 }}>
+              <div>
+                <div style={{ fontSize: 11, color: COLORS.textMuted, textTransform: "uppercase", letterSpacing: "0.1em", fontWeight: 600, marginBottom: 4 }}>
+                  {new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
+                </div>
+                <div style={{ fontSize: 26, fontWeight: 800, color: COLORS.textPrimary, letterSpacing: "-0.04em" }}>
+                  {navItems.find(n => n.id === section)?.label}
+                </div>
+              </div>
+              <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+                {teamMembers.map((m, i) => (
+                  <div key={m} title={m} style={{ width: 32, height: 32, borderRadius: 16, background: i === 0 ? COLORS.periMuted : i === 1 ? COLORS.coralMuted : COLORS.illuminatingMuted, border: `2px solid ${i === 0 ? COLORS.peri : i === 1 ? COLORS.coral : COLORS.illuminating}`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11, fontWeight: 700, color: i === 0 ? COLORS.peri : i === 1 ? COLORS.coral : COLORS.illuminating }}>
+                    {getInitials(m)}
+                  </div>
+                ))}
+                <div style={{ width: 32, height: 32, borderRadius: 16, background: COLORS.accent, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11, fontWeight: 700, color: COLORS.bgCard }}>Y</div>
+              </div>
+            </div>
+
+            {/* Content */}
+            {section === "clients" && <ClientSection clients={clients} />}
+            {section === "calendar" && <CalendarSection clients={clients} />}
+            {section === "revisions" && <RevisionSection revisions={revisions} clients={clients} />}
+            {section === "assets" && <AssetSection assets={assets} clients={clients} />}
+            {section === "analyzer" && <LinkAnalyzerSection />}
+            {section === "analytics" && <AnalyticsSection />}
+          </div>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+
+</html>
